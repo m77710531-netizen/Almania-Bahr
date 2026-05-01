@@ -7,7 +7,7 @@
     <style>
         body { font-family: sans-serif; background-color: #f4f7f6; text-align: center; padding: 20px; color: #333; }
         .main-box { max-width: 500px; margin: 40px auto; background: white; padding: 30px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
-        h1 { color: #d9534f; margin-bottom: 5px; }
+        h1 { color: #d9534f; margin-bottom: 10px; }
         .search-container { margin: 25px 0; display: flex; gap: 10px; }
         input { padding: 15px; flex: 1; border: 2px solid #eee; border-radius: 12px; outline: none; font-size: 16px; transition: 0.3s; }
         input:focus { border-color: #d9534f; }
@@ -20,12 +20,12 @@
 
 <div class="main-box">
     <h1>🇩🇪 بحر الألمانية</h1>
-    <p>قلب على أي كلمة دابا</p>
+    <p>قلب على أي كلمة دابا (مثلاً: Haus)</p>
     <div class="search-container">
-        <input type="text" id="wordInput" placeholder="مثلاً: Haus, Liebe...">
+        <input type="text" id="wordInput" placeholder="اكتب الكلمة هنا...">
         <button onclick="startSearch()">بحث</button>
     </div>
-    <div id="loading" class="loading">جاري الغوص في المعلومات... 🌊</div>
+    <div id="loading" class="loading">جاري البحث في القاموس... 🌊</div>
     <div id="resultsArea"></div>
 </div>
 
@@ -41,7 +41,6 @@
         resultsArea.innerHTML = '';
 
         try {
-            // استعملنا هاد الـ API حيت ساهل ومباشر
             const response = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/de/${word}`);
             const data = await response.json();
 
@@ -55,7 +54,7 @@
                     </div>
                 `;
             } else {
-                resultsArea.innerHTML = `<p style="color:red">مالقيناش هاد الكلمة، تأكد من الكتابة.</p>`;
+                resultsArea.innerHTML = `<p style="color:red">مالقيناش هاد الكلمة، جرب كلمة أخرى.</p>`;
             }
         } catch (error) {
             resultsArea.innerHTML = `<p>وقع خطأ في الاتصال بالقاموس.</p>`;

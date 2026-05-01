@@ -3,60 +3,79 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>بحر الألمانية V3</title>
+    <title>بحر الألمانية - القاموس النهائي</title>
     <style>
-        body { font-family: sans-serif; background: #eef2f3; text-align: center; padding: 20px; }
-        .box { max-width: 450px; margin: auto; background: white; padding: 25px; border-radius: 20px; box-shadow: 0 10px 20px rgba(0,0,0,0.1); }
-        h1 { color: #d9534f; }
-        input { width: 70%; padding: 12px; border: 2px solid #ddd; border-radius: 10px; outline: none; }
-        button { padding: 12px 20px; background: #333; color: white; border: none; border-radius: 10px; cursor: pointer; }
-        .result { margin-top: 20px; text-align: left; direction: ltr; background: #f9f9f9; padding: 15px; border-left: 5px solid #d9534f; display: none; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f0f2f5; text-align: center; padding: 20px; }
+        .container { max-width: 450px; margin: auto; background: white; padding: 30px; border-radius: 25px; box-shadow: 0 15px 35px rgba(0,0,0,0.1); }
+        h1 { color: #d9534f; font-size: 28px; }
+        .search-box { display: flex; gap: 10px; margin: 20px 0; }
+        input { flex: 1; padding: 15px; border: 2px solid #ddd; border-radius: 15px; outline: none; font-size: 16px; }
+        button { padding: 15px 25px; background: #333; color: white; border: none; border-radius: 15px; cursor: pointer; font-weight: bold; }
+        .result-card { margin-top: 20px; text-align: left; direction: ltr; padding: 20px; border-left: 8px solid #d9534f; background: #fffafb; border-radius: 15px; display: none; }
+        .loading { display: none; color: #d9534f; margin: 10px; font-weight: bold; }
     </style>
 </head>
 <body>
 
-<div class="box">
+<div class="container">
     <h1>🇩🇪 بحر الألمانية</h1>
-    <input type="text" id="word" placeholder="كتب هنا...">
-    <button onclick="search()">بحث</button>
-    <div id="loading" style="display:none; margin-top:10px;">🌊 جاري الغوص...</div>
-    <div id="res" class="result"></div>
+    <p>قاموس ذكي يبحث في عدة مصادر</p>
+    
+    <div class="search-box">
+        <input type="text" id="wordInput" placeholder="اكتب الكلمة هنا...">
+        <button onclick="startSearch()">بحث</button>
+    </div>
+
+    <div id="loading" class="loading">🌊 جاري الغوص في المعاجم...</div>
+    <div id="results" class="result-card"></div>
 </div>
 
 <script>
-async function search() {
-    const w = document.getElementById('word').value.trim();
-    const resDiv = document.getElementById('res');
+async function startSearch() {
+    const word = document.getElementById('wordInput').value.trim();
+    const resDiv = document.getElementById('results');
     const load = document.getElementById('loading');
-    
-    if(!w) return alert("كتب شي حاجة!");
-    
+
+    if(!word) { alert("عافاك دخل الكلمة!"); return; }
+
     load.style.display = 'block';
     resDiv.style.display = 'none';
 
     try {
-        // هاد الرابط كيجيب المعلومات من ويكيبيديا الألمانية مباشرة
-        const url = `https://de.wiktionary.org/api/rest_v1/page/definition/${encodeURIComponent(w)}`;
-        const response = await fetch(url);
-        const data = await response.json();
-
-        if (data.de) {
-            let output = `<h3>${w}</h3>`;
-            data.de.forEach(item => {
-                output += `<p><strong>${item.partOfSpeech}:</strong> ${item.definitions[0].definition}</p>`;
-            });
-            resDiv.innerHTML = output;
-            resDiv.style.display = 'block';
+        // المحاولة الأولى: قاموس Dictionary API
+        let response = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/de/${word.toLowerCase()}`);
+        
+        if (response.ok) {
+            let data = await response.json();
+            showResult(word, data[0].meanings[0].definitions[0].definition, data[0].meanings[0].partOfSpeech);
         } else {
-            resDiv.innerHTML = "❌ مالقيناش هاد الكلمة، جرب كلمة أخرى.";
-            resDiv.style.display = 'block';
+            // المحاولة الثانية: قاموس Google (عن طريق مصدر بديل)
+            let altRes = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${word.toLowerCase()}`);
+            if (altRes.ok) {
+                let altData = await altRes.json();
+                showResult(word, altData[0].meanings[0].definitions[0].definition, "Translation/Meaning");
+            } else {
+                resDiv.innerHTML = "<p style='color:red; text-align:center;'>❌ مالقيناش الكلمة. جرب كلمات أساسية بحال: Auto, Haus, Schule.</p>";
+                resDiv.style.display = 'block';
+            }
         }
-    } catch (e) {
-        resDiv.innerHTML = "⚠️ مشكل فالاتصال.";
+    } catch (error) {
+        resDiv.innerHTML = "<p style='text-align:center;'>⚠️ مشكل فالاتصال بالإنترنت.</p>";
         resDiv.style.display = 'block';
     }
     load.style.display = 'none';
 }
+
+function showResult(title, def, pos) {
+    const resDiv = document.getElementById('results');
+    resDiv.innerHTML = `
+        <h3 style="margin-top:0; color:#d9534f;">${title.toUpperCase()}</h3>
+        <p style="color:#666; font-style:italic;">Type: ${pos}</p>
+        <p style="font-size:18px;"><strong>Bedeutung:</strong> ${def}</p>
+    `;
+    resDiv.style.display = 'block';
+}
 </script>
+
 </body>
 </html>
